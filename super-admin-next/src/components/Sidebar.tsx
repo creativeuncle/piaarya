@@ -3,15 +3,26 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Home01Icon, Store02Icon, Logout01Icon, CreditCardIcon, MessageNotificationIcon, WhatsappIcon } from '@hugeicons/core-free-icons';
+import {
+  Home01Icon,
+  Store02Icon,
+  Logout01Icon,
+  CreditCardIcon,
+  MessageNotificationIcon,
+  WhatsappIcon,
+  UserGroupIcon,
+  Mail01Icon,
+} from '@hugeicons/core-free-icons';
 import { usePlatformAuth } from '../context/PlatformAuthContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: Home01Icon },
   { to: '/stores', label: 'Stores', icon: Store02Icon },
+  { to: '/customers', label: 'Customers', icon: UserGroupIcon },
   { to: '/settings/payments', label: 'Payment Settings', icon: CreditCardIcon },
   { to: '/settings/sms', label: 'SMS Settings', icon: MessageNotificationIcon },
   { to: '/settings/whatsapp', label: 'WhatsApp Settings', icon: WhatsappIcon },
+  { to: '/settings/email', label: 'Email Settings', icon: Mail01Icon },
 ];
 
 export default function Sidebar() {

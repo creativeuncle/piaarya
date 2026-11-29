@@ -1,6 +1,6 @@
 const express = require('express');
 const { login, me } = require('../controllers/platformAuthController');
-const { listStores, getStore, createStore, getDashboard } = require('../controllers/platformController');
+const { listStores, getStore, createStore, getDashboard, submitContact } = require('../controllers/platformController');
 const {
   getPaymentSettings,
   updatePaymentSettings,
@@ -8,6 +8,8 @@ const {
   updateSmsSettings,
   getWhatsappSettings,
   updateWhatsappSettings,
+  getEmailSettings,
+  updateEmailSettings,
 } = require('../controllers/platformSettingsController');
 const { requirePlatformAuth } = require('../middleware/platformAuth');
 
@@ -15,6 +17,9 @@ const router = express.Router();
 
 router.post('/login', login);
 router.get('/me', requirePlatformAuth, me);
+// Public — the cartdodo.com marketing site's Contact form, no Super Admin
+// login involved.
+router.post('/contact', submitContact);
 
 router.use(requirePlatformAuth);
 router.get('/stores', listStores);
@@ -27,5 +32,7 @@ router.get('/sms-settings', getSmsSettings);
 router.put('/sms-settings', updateSmsSettings);
 router.get('/whatsapp-settings', getWhatsappSettings);
 router.put('/whatsapp-settings', updateWhatsappSettings);
+router.get('/email-settings', getEmailSettings);
+router.put('/email-settings', updateEmailSettings);
 
 module.exports = router;

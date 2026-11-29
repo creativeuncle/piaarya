@@ -22,6 +22,15 @@ const platformSettingsSchema = new mongoose.Schema(
     sms: {
       fast2smsApiKey: { type: String, default: '' },
     },
+    // Brevo account used for CartDodo's own platform-level emails — right
+    // now just the marketing site's Contact form (delivered to CartDodo's
+    // own support inbox). Separate from every per-store Settings.notifications.email,
+    // which is each store's own Brevo account for emailing its customers.
+    email: {
+      brevoApiKey: { type: String, default: '' },
+      senderName: { type: String, default: 'Cart Dodo' },
+      senderEmail: { type: String, default: '' },
+    },
     // Meta WhatsApp Business Cloud API, used to deliver the Login with
     // WhatsApp OTP for every store — one shared "CartDodo"-branded WhatsApp
     // Business number, same reasoning as the shared Fast2SMS key above. A
