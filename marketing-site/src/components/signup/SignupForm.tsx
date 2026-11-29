@@ -6,6 +6,7 @@ import { Field, Input, Select, inputClass } from "./fields";
 import PlanStep from "./PlanStep";
 import { authLinks, brand, inrPlans } from "@/lib/content";
 import { indianStates, storeCategories, toSlug } from "@/lib/signup";
+import { loadRazorpayScript } from "@/lib/razorpay";
 
 const titles = ["Your details", "Store details", "Choose your plan", "Review"];
 
@@ -26,34 +27,106 @@ export default function SignupForm() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
 
+  function buildSignupPayload() {
+    return {
+      owner: {
+        name: values.fullName,
+        email: values.email,
+        password: values.password,
+        phone: values.phone,
+        address: { line: values.address, city: values.city, state: values.state, pincode: values.pincode },
+      },
+      store: { name: values.storeName, slug: values.slug, category: values.category },
+      plan: values.plan.toLowerCase(),
+    };
+  }
+
+  async function finishFreeSignup() {
+    const res = await fetch(`${BACKEND_URL}/api/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildSignupPayload()),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setCreateError(data.message || "Could not create your store. Please try again.");
+      return;
+    }
+    window.location.href = `${ADMIN_URL}/login?token=${encodeURIComponent(data.token)}`;
+  }
+
+  async function payAndCreateStore(razorpay: { orderId: string; amount: number; currency: string; keyId: string }) {
+    const loaded = await loadRazorpayScript();
+    if (!loaded) {
+      setCreateError("Could not load the payment widget. Please check your connection and try again.");
+      setCreating(false);
+      return;
+    }
+
+    const checkout = new window.Razorpay({
+      key: razorpay.keyId,
+      amount: razorpay.amount,
+      currency: razorpay.currency,
+      order_id: razorpay.orderId,
+      name: "CartDodo",
+      description: `${plan.name} plan — ${values.storeName}`,
+      prefill: { name: values.fullName, email: values.email, contact: values.phone },
+      handler: async (response: any) => {
+        try {
+          const res = await fetch(`${BACKEND_URL}/api/signup/verify-and-create`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+              ...buildSignupPayload(),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setCreateError(data.message || "Payment succeeded but we could not finish creating your store. Please contact support.");
+            setCreating(false);
+            return;
+          }
+          window.location.href = `${ADMIN_URL}/login?token=${encodeURIComponent(data.token)}`;
+        } catch {
+          setCreateError("Payment succeeded but we could not reach the server. Please contact support.");
+          setCreating(false);
+        }
+      },
+      modal: { ondismiss: () => setCreating(false) },
+    });
+    checkout.open();
+  }
+
   async function handleCreateStore() {
     setCreating(true);
     setCreateError("");
     try {
-      const res = await fetch(`${BACKEND_URL}/api/signup`, {
+      const orderRes = await fetch(`${BACKEND_URL}/api/signup/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          owner: {
-            name: values.fullName,
-            email: values.email,
-            password: values.password,
-            phone: values.phone,
-            address: { line: values.address, city: values.city, state: values.state, pincode: values.pincode },
-          },
-          store: { name: values.storeName, slug: values.slug, category: values.category },
-          plan: values.plan.toLowerCase(),
-        }),
+        body: JSON.stringify({ plan: values.plan.toLowerCase() }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setCreateError(data.message || "Could not create your store. Please try again.");
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        setCreateError(orderData.message || "Could not start checkout. Please try again.");
+        setCreating(false);
         return;
       }
-      window.location.href = `${ADMIN_URL}/login?token=${encodeURIComponent(data.token)}`;
+
+      if (orderData.requiresPayment) {
+        await payAndCreateStore(orderData.razorpay);
+        // payAndCreateStore leaves `creating` true while the Razorpay widget
+        // is open — its own handlers (success/dismiss/failure) reset it.
+        return;
+      }
+
+      await finishFreeSignup();
+      setCreating(false);
     } catch {
       setCreateError("Could not reach the server. Please check your connection and try again.");
-    } finally {
       setCreating(false);
     }
   }
