@@ -55,7 +55,7 @@ export default function SignupForm() {
     window.location.href = `${ADMIN_URL}/login?token=${encodeURIComponent(data.token)}`;
   }
 
-  async function payAndCreateStore(razorpay: { orderId: string; amount: number; currency: string; keyId: string }) {
+  async function payAndCreateStore(razorpay: { subscriptionId: string; keyId: string }) {
     const loaded = await loadRazorpayScript();
     if (!loaded) {
       setCreateError("Could not load the payment widget. Please check your connection and try again.");
@@ -63,13 +63,15 @@ export default function SignupForm() {
       return;
     }
 
+    // A subscription_id (not order_id/amount) tells Checkout to collect the
+    // first payment AND set up the recurring mandate in one go — every
+    // following month renews automatically on Razorpay's own schedule, no
+    // further action needed here or from the store owner.
     const checkout = new window.Razorpay({
       key: razorpay.keyId,
-      amount: razorpay.amount,
-      currency: razorpay.currency,
-      order_id: razorpay.orderId,
+      subscription_id: razorpay.subscriptionId,
       name: "CartDodo",
-      description: `${plan.name} plan — ${values.storeName}`,
+      description: `${plan.name} plan (monthly) — ${values.storeName}`,
       prefill: { name: values.fullName, email: values.email, contact: values.phone },
       handler: async (response: any) => {
         try {
@@ -77,7 +79,7 @@ export default function SignupForm() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              razorpayOrderId: response.razorpay_order_id,
+              razorpaySubscriptionId: response.razorpay_subscription_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
               ...buildSignupPayload(),

@@ -15,6 +15,8 @@ async function getPaymentSettings(req, res, next) {
         keyId: settings?.razorpay?.keyId || '',
         keySecretMasked: maskSecret(settings?.razorpay?.keySecret),
         hasKeySecret: Boolean(settings?.razorpay?.keySecret),
+        webhookSecretMasked: maskSecret(settings?.razorpay?.webhookSecret),
+        hasWebhookSecret: Boolean(settings?.razorpay?.webhookSecret),
       },
       planPricing: {
         basic: settings?.planPricing?.basic || 0,
@@ -39,6 +41,10 @@ async function updatePaymentSettings(req, res, next) {
         // Blank secret in the request means "keep the existing one" — the UI
         // never sends the real secret back, only a masked placeholder.
         keySecret: razorpay.keySecret ? razorpay.keySecret : existing?.razorpay?.keySecret,
+        webhookSecret: razorpay.webhookSecret ? razorpay.webhookSecret : existing?.razorpay?.webhookSecret,
+        // Not editable from this form — preserve the cached Plan ids
+        // (platformPaymentGateway.getOrCreateRazorpayPlan) across saves.
+        plans: existing?.razorpay?.plans,
       };
     }
 
@@ -61,6 +67,8 @@ async function updatePaymentSettings(req, res, next) {
         keyId: settings.razorpay?.keyId || '',
         keySecretMasked: maskSecret(settings.razorpay?.keySecret),
         hasKeySecret: Boolean(settings.razorpay?.keySecret),
+        webhookSecretMasked: maskSecret(settings.razorpay?.webhookSecret),
+        hasWebhookSecret: Boolean(settings.razorpay?.webhookSecret),
       },
       planPricing: {
         basic: settings.planPricing?.basic || 0,

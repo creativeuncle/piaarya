@@ -11,6 +11,7 @@ const {
   getEmailSettings,
   updateEmailSettings,
 } = require('../controllers/platformSettingsController');
+const { handleRazorpayWebhook } = require('../controllers/webhookController');
 const { requirePlatformAuth } = require('../middleware/platformAuth');
 
 const router = express.Router();
@@ -20,6 +21,9 @@ router.get('/me', requirePlatformAuth, me);
 // Public — the cartdodo.com marketing site's Contact form, no Super Admin
 // login involved.
 router.post('/contact', submitContact);
+// Public — Razorpay calls this directly; it has its own signature-based
+// authentication (see webhookController.js), not a Super Admin session.
+router.post('/webhooks/razorpay', handleRazorpayWebhook);
 
 router.use(requirePlatformAuth);
 router.get('/stores', listStores);

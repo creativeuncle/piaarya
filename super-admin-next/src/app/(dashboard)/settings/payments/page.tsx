@@ -9,6 +9,9 @@ const EMPTY_FORM = {
   keySecret: '',
   keySecretMasked: '',
   hasKeySecret: false,
+  webhookSecret: '',
+  webhookSecretMasked: '',
+  hasWebhookSecret: false,
   basicPrice: 0,
   superPrice: 0,
 };
@@ -28,6 +31,9 @@ export default function PlatformPaymentSettings() {
           keySecret: '',
           keySecretMasked: data.razorpay.keySecretMasked,
           hasKeySecret: data.razorpay.hasKeySecret,
+          webhookSecret: '',
+          webhookSecretMasked: data.razorpay.webhookSecretMasked,
+          hasWebhookSecret: data.razorpay.hasWebhookSecret,
           basicPrice: data.planPricing?.basic || 0,
           superPrice: data.planPricing?.super || 0,
         });
@@ -47,7 +53,7 @@ export default function PlatformPaymentSettings() {
     setMessage('');
     try {
       const data = await updatePaymentSettings({
-        razorpay: { mode: form.mode, keyId: form.keyId, keySecret: form.keySecret },
+        razorpay: { mode: form.mode, keyId: form.keyId, keySecret: form.keySecret, webhookSecret: form.webhookSecret },
         planPricing: { basic: form.basicPrice, super: form.superPrice },
       });
       setForm({
@@ -56,6 +62,9 @@ export default function PlatformPaymentSettings() {
         keySecret: '',
         keySecretMasked: data.razorpay.keySecretMasked,
         hasKeySecret: data.razorpay.hasKeySecret,
+        webhookSecret: '',
+        webhookSecretMasked: data.razorpay.webhookSecretMasked,
+        hasWebhookSecret: data.razorpay.hasWebhookSecret,
         basicPrice: data.planPricing?.basic || 0,
         superPrice: data.planPricing?.super || 0,
       });
@@ -104,6 +113,28 @@ export default function PlatformPaymentSettings() {
             placeholder={form.hasKeySecret ? form.keySecretMasked : 'Enter key secret'}
           />
           {form.hasKeySecret && <p className="text-xs text-gray-400 mt-1">Leave blank to keep the current secret.</p>}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Webhook Secret</label>
+          <input
+            className="input"
+            type="password"
+            value={form.webhookSecret}
+            onChange={(e) => setField('webhookSecret', e.target.value)}
+            placeholder={form.hasWebhookSecret ? form.webhookSecretMasked : 'Enter webhook secret'}
+          />
+          {form.hasWebhookSecret && <p className="text-xs text-gray-400 mt-1">Leave blank to keep the current secret.</p>}
+          <p className="text-xs text-gray-500 mt-2">
+            In Razorpay Dashboard → Settings → Webhooks, add a webhook for{' '}
+            <code className="bg-gray-100 px-1 rounded">https://api.cartdodo.com/api/platform/webhooks/razorpay</code>,
+            subscribe to <code className="bg-gray-100 px-1 rounded">subscription.charged</code>,{' '}
+            <code className="bg-gray-100 px-1 rounded">subscription.halted</code>,{' '}
+            <code className="bg-gray-100 px-1 rounded">subscription.cancelled</code>, and{' '}
+            <code className="bg-gray-100 px-1 rounded">payment.failed</code>, then paste the secret it gives you here.
+            This is how every month's automatic renewal gets recorded — without it, store owners will still be
+            charged by Razorpay, but those renewals won't show up in their Billing page.
+          </p>
         </div>
       </div>
 

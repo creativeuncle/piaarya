@@ -63,7 +63,10 @@ app.use(
     },
   })
 );
-app.use(express.json());
+// Captures the raw body alongside the parsed one — needed to verify the
+// Razorpay webhook's signature, which is computed over the exact bytes
+// Razorpay sent, not a re-serialized version of the parsed JSON.
+app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

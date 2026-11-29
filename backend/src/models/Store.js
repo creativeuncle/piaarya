@@ -54,6 +54,14 @@ const storeSchema = new mongoose.Schema(
     category: { type: String, trim: true, default: '' },
     status: { type: String, enum: ['active', 'suspended'], default: 'active' },
     plan: { type: String, enum: ['free', 'starter', 'pro', 'basic', 'super'], default: 'free' },
+    // CartDodo's own Razorpay Subscription auto-charging this store owner
+    // every month for their plan — separate from paymentReference on Order,
+    // which is a customer's own one-time payment to this store.
+    billing: {
+      razorpaySubscriptionId: { type: String, default: '' },
+      razorpayCustomerId: { type: String, default: '' },
+      subscriptionStatus: { type: String, default: '' },
+    },
   },
   { timestamps: true }
 );

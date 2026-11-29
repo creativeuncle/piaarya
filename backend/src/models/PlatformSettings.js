@@ -18,6 +18,17 @@ const platformSettingsSchema = new mongoose.Schema(
       mode: { type: String, enum: ['test', 'live'], default: 'test' },
       keyId: { type: String, default: '' },
       keySecret: { type: String, default: '' },
+      // Verifies that a /api/platform/webhooks/razorpay request really came
+      // from Razorpay (set from Razorpay Dashboard > Webhooks' own "secret"
+      // field, not the account's API key secret).
+      webhookSecret: { type: String, default: '' },
+      // A cached Razorpay Plan id per CartDodo plan, reused across signups
+      // as long as planPricing hasn't changed since it was created —
+      // Razorpay Plans are immutable, so a pricing change needs a new one.
+      plans: {
+        basic: { id: { type: String, default: '' }, amount: { type: Number, default: 0 } },
+        super: { id: { type: String, default: '' }, amount: { type: Number, default: 0 } },
+      },
     },
     sms: {
       fast2smsApiKey: { type: String, default: '' },
