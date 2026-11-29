@@ -1,23 +1,53 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { fetchMe } from '../../lib/api/adminAuth';
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageInner />
+    </Suspense>
+  );
+}
+
+function LoginPageInner() {
   const router = useRouter();
-  const { login, isAuthenticated } = useAdminAuth();
+  const searchParams = useSearchParams();
+  const { login, setSession, isAuthenticated } = useAdminAuth();
   const [storeSlug, setStoreSlug] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [handoffFailed, setHandoffFailed] = useState(false);
+
+  // Lets an external site (e.g. the cartdodo.com marketing site's own
+  // Signup/Login forms) hand off an already-issued session instead of
+  // making the store owner sign in twice — it already has {token} back
+  // from calling /api/signup or /api/admin/login itself.
+  const handoffToken = searchParams.get('token');
+  useEffect(() => {
+    if (!handoffToken) return;
+    fetchMe(handoffToken)
+      .then(({ member }) => {
+        setSession({ token: handoffToken, member });
+        router.replace('/');
+      })
+      .catch(() => {
+        setError('That sign-in link has expired. Please sign in again.');
+        setHandoffFailed(true);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoffToken]);
 
   useEffect(() => {
     if (isAuthenticated) router.replace('/');
   }, [isAuthenticated, router]);
 
-  if (isAuthenticated) return null;
+  if (isAuthenticated || (handoffToken && !handoffFailed)) return null;
 
   async function handleSubmit(e) {
     e.preventDefault();
