@@ -50,7 +50,19 @@ const { UPLOAD_DIR } = require('./middleware/upload');
 
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+// CLIENT_URL may be a single origin or a comma-separated list (admin-next,
+// super-admin-next, the cartdodo.com marketing site, etc). Storefront-next
+// traffic isn't affected by this — it's same-origin through the reverse
+// proxy on each store's own domain, not a cross-origin browser request.
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((o) => o.trim());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      callback(new Error('Not allowed by CORS'));
+    },
+  })
+);
 app.use(express.json());
 app.use('/uploads', express.static(UPLOAD_DIR));
 

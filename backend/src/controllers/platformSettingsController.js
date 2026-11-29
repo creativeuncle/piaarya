@@ -178,6 +178,57 @@ async function updateWhatsappSettings(req, res, next) {
   }
 }
 
+async function getEmailSettings(req, res, next) {
+  try {
+    const settings = await PlatformSettings.findOne();
+    res.json({
+      email: {
+        brevoApiKeyMasked: maskSecret(settings?.email?.brevoApiKey),
+        hasBrevoApiKey: Boolean(settings?.email?.brevoApiKey),
+        senderName: settings?.email?.senderName || 'Cart Dodo',
+        senderEmail: settings?.email?.senderEmail || '',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateEmailSettings(req, res, next) {
+  try {
+    const { email } = req.body;
+    const existing = await PlatformSettings.findOne();
+    const update = {};
+
+    if (email) {
+      update.email = {
+        senderName: email.senderName !== undefined ? email.senderName : existing?.email?.senderName,
+        senderEmail: email.senderEmail !== undefined ? email.senderEmail : existing?.email?.senderEmail,
+        // Blank API key in the request means "keep the existing one" — the
+        // UI never sends the real key back, only a masked placeholder.
+        brevoApiKey: email.brevoApiKey ? email.brevoApiKey : existing?.email?.brevoApiKey,
+      };
+    }
+
+    const settings = await PlatformSettings.findOneAndUpdate({}, update, {
+      upsert: true,
+      new: true,
+      setDefaultsOnInsert: true,
+    });
+
+    res.json({
+      email: {
+        brevoApiKeyMasked: maskSecret(settings.email?.brevoApiKey),
+        hasBrevoApiKey: Boolean(settings.email?.brevoApiKey),
+        senderName: settings.email?.senderName || 'Cart Dodo',
+        senderEmail: settings.email?.senderEmail || '',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getPaymentSettings,
   updatePaymentSettings,
@@ -185,4 +236,6 @@ module.exports = {
   updateSmsSettings,
   getWhatsappSettings,
   updateWhatsappSettings,
+  getEmailSettings,
+  updateEmailSettings,
 };
