@@ -6,7 +6,7 @@ export async function fetchPaymentSettings() {
 }
 
 export async function updatePaymentSettings(payload: {
-  razorpay?: { mode?: string; keyId?: string; keySecret?: string };
+  razorpay?: { mode?: string; keyId?: string; keySecret?: string; webhookSecret?: string };
   planPricing?: { basic?: number | string; super?: number | string };
 }) {
   const { data } = await axios.put('/api/platform/payment-settings', payload);

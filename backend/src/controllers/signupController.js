@@ -6,8 +6,9 @@ const PlatformBill = require('../models/PlatformBill');
 const { signAdminToken } = require('../middleware/adminAuth');
 const {
   isPlatformRazorpayConfigured,
-  createPlatformRazorpayOrder,
-  verifyPlatformRazorpaySignature,
+  getOrCreateRazorpayPlan,
+  createRazorpaySubscription,
+  verifyPlatformRazorpaySubscriptionSignature,
 } = require('../services/platformPaymentGateway');
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
@@ -117,10 +118,12 @@ async function signup(req, res, next) {
 }
 
 // Step 1 of the paid signup flow: tells the marketing site whether a
-// Razorpay payment is actually required (Super Admin has configured both
-// Razorpay keys and a non-zero price for this plan), and if so, creates the
-// Razorpay Order to open Checkout with. No Store exists yet at this point —
-// it's only created after payment is verified (see verifyAndCreate).
+// Razorpay subscription is actually required (Super Admin has configured
+// both Razorpay keys and a non-zero price for this plan), and if so, opens
+// a Razorpay Subscription (auto-renewing every month — this is what
+// actually sets up the recurring mandate, not a one-time Order). No Store
+// exists yet at this point — it's only created after the first payment is
+// verified (see verifyAndCreate).
 async function createSignupOrder(req, res, next) {
   try {
     const { plan } = req.body || {};
@@ -135,11 +138,12 @@ async function createSignupOrder(req, res, next) {
     }
 
     const amount = Math.round(basePrice * (1 + GST_RATE));
-    const rzpOrder = await createPlatformRazorpayOrder({ amount, receipt: `signup-${Date.now()}` });
+    const razorpayPlanId = await getOrCreateRazorpayPlan(planKey, amount);
+    const subscription = await createRazorpaySubscription(razorpayPlanId);
 
     res.json({
       requiresPayment: true,
-      razorpay: { orderId: rzpOrder.id, amount: rzpOrder.amount, currency: rzpOrder.currency, keyId: rzpOrder.keyId },
+      razorpay: { subscriptionId: subscription.id, keyId: subscription.keyId },
     });
   } catch (err) {
     next(err);
@@ -147,24 +151,32 @@ async function createSignupOrder(req, res, next) {
 }
 
 // Step 2 of the paid signup flow: verifies the Razorpay Checkout widget's
-// signature (proof the payment really happened, not forged in the browser),
-// then creates the Store + owner exactly like the free path, plus a paid
-// PlatformBill for this first cycle so it shows up in Settings > Billing
-// right away.
+// signature (proof the first payment + mandate authorization really
+// happened, not forged in the browser), then creates the Store + owner
+// exactly like the free path, saves the subscription id so future monthly
+// renewals (handled entirely by Razorpay, see webhookController.js) can be
+// matched back to this store, plus a paid PlatformBill for this first cycle
+// so it shows up in Settings > Billing right away.
 async function verifyAndCreate(req, res, next) {
   try {
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature, owner, store, plan } = req.body || {};
-    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+    const { razorpaySubscriptionId, razorpayPaymentId, razorpaySignature, owner, store, plan } = req.body || {};
+    if (!razorpaySubscriptionId || !razorpayPaymentId || !razorpaySignature) {
       return res.status(400).json({ message: 'Missing Razorpay payment details' });
     }
 
     const error = validateSignupBody({ owner, store });
     if (error) return res.status(400).json({ message: error });
 
-    const valid = await verifyPlatformRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
+    const valid = await verifyPlatformRazorpaySubscriptionSignature({
+      razorpayPaymentId,
+      razorpaySubscriptionId,
+      razorpaySignature,
+    });
     if (!valid) return res.status(400).json({ message: 'Payment verification failed' });
 
     const { store: newStore, member } = await createStoreAndOwner({ owner, store, plan });
+    newStore.billing = { razorpaySubscriptionId, subscriptionStatus: 'active' };
+    await newStore.save();
 
     const planKey = newStore.plan;
     const settings = await PlatformSettings.findOne();
