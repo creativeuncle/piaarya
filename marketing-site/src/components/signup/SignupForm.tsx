@@ -154,7 +154,7 @@ export default function SignupForm() {
   const review = [
     { title: "Your details", step: 0, rows: [["Name", values.fullName], ["Email", values.email], ["Phone", values.phone], ["Address", `${values.address}, ${values.city}, ${values.state} - ${values.pincode}`]] },
     { title: "Store details", step: 1, rows: [["Store name", values.storeName], ["Store URL", `${values.slug}.cartdodo.com`], ["Category", values.category]] },
-    { title: "Plan", step: 2, rows: [[plan.name, `₹${plan.monthly.toLocaleString("en-IN")} /month + GST`]] },
+    { title: "Plan", step: 2, rows: [[plan.name, `₹${plan.monthly.toLocaleString("en-IN")} /month`]] },
   ];
 
   return (
