@@ -58,7 +58,7 @@ export default function InrPricing() {
           </div>
         ))}
       </div>
-      <p className="mt-6 text-center text-xs text-muted">All prices in INR. GST extra as applicable.</p>
+      <p className="mt-6 text-center text-xs text-muted">All prices in INR.</p>
     </>
   );
 }

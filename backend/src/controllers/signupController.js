@@ -13,7 +13,6 @@ const {
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 const RESERVED_SLUGS = new Set(['www', 'admin', 'api', 'app', 'default']);
-const GST_RATE = 0.18;
 
 function toPublicMember(member) {
   return { id: member._id, name: member.name, email: member.email, role: member.role, store: member.store };
@@ -137,7 +136,7 @@ async function createSignupOrder(req, res, next) {
       return res.json({ requiresPayment: false });
     }
 
-    const amount = Math.round(basePrice * (1 + GST_RATE));
+    const amount = basePrice;
     const razorpayPlanId = await getOrCreateRazorpayPlan(planKey, amount);
     const subscription = await createRazorpaySubscription(razorpayPlanId);
 
@@ -180,8 +179,7 @@ async function verifyAndCreate(req, res, next) {
 
     const planKey = newStore.plan;
     const settings = await PlatformSettings.findOne();
-    const basePrice = settings?.planPricing?.[planKey] || 0;
-    const amount = Math.round(basePrice * (1 + GST_RATE));
+    const amount = settings?.planPricing?.[planKey] || 0;
     const cycleStart = new Date();
     const cycleEnd = new Date(cycleStart.getFullYear(), cycleStart.getMonth() + 1, cycleStart.getDate());
 

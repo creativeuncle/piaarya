@@ -63,7 +63,7 @@ export default function PlanStep({ slug, plan, onChange }: { slug: string; plan:
           );
         })}
       </div>
-      <p className="mt-4 text-center text-xs text-muted">All prices in INR. GST extra as applicable.</p>
+      <p className="mt-4 text-center text-xs text-muted">All prices in INR.</p>
     </fieldset>
   );
 }
