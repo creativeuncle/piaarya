@@ -21,6 +21,7 @@ import { fetchPageLayout, savePageLayout } from '../../../lib/api/pageLayout';
 import { fetchCategories } from '../../../lib/api/categories';
 import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { SkeletonPage } from '../../../components/Skeleton';
+import ImageUpload from '../../../components/ImageUpload';
 
 const CENTRAL_DOMAIN = process.env.NEXT_PUBLIC_CENTRAL_DOMAIN || '';
 const FALLBACK_STOREFRONT_URL = process.env.NEXT_PUBLIC_STOREFRONT_URL || 'http://localhost:3220';
@@ -37,7 +38,10 @@ function storefrontUrlFor(slug) {
 // field — kept in sync with storefront-next's component props. Sections
 // with an empty `fields` array have nothing editable yet.
 const SECTION_META = {
-  hero_slider: { label: 'Hero Slider', fields: [] },
+  hero_slider: {
+    label: 'Hero Slider',
+    fields: [{ key: 'slides', label: 'Slides', type: 'slides' }],
+  },
   explore_products: { label: 'Explore Products', fields: [] },
   categories_slider: {
     label: 'Categories Slider',
@@ -184,6 +188,116 @@ function FaqEditor({ items, onChange }) {
       ))}
       <button onClick={addItem} className="btn-secondary w-full text-xs mt-1">
         + Add Question
+      </button>
+    </div>
+  );
+}
+
+const DEFAULT_SLIDES = [
+  {
+    heading: 'New Season Arrivals',
+    subheading: 'Fresh styles, up to 30% off',
+    image: 'https://picsum.photos/seed/hero1/1600/700',
+    buttonLabel: 'Shop New In',
+    buttonLink: '/products',
+  },
+  {
+    heading: 'Best Sellers',
+    subheading: 'Customer favourites, back in stock',
+    image: 'https://picsum.photos/seed/hero2/1600/700',
+    buttonLabel: 'Shop Best Sellers',
+    buttonLink: '/products',
+  },
+  {
+    heading: 'Bundle & Save',
+    subheading: 'More value with every bundle',
+    image: 'https://picsum.photos/seed/hero3/1600/700',
+    buttonLabel: 'Shop Bundles',
+    buttonLink: '/products',
+  },
+];
+
+// Each slide is its own collapsible block, same pattern as FaqEditor above.
+function SlidesEditor({ slides, onChange }) {
+  const list = slides && slides.length > 0 ? slides : DEFAULT_SLIDES;
+  const [openIndex, setOpenIndex] = useState(0);
+
+  function updateItem(i, field, value) {
+    onChange(list.map((item, idx) => (idx === i ? { ...item, [field]: value } : item)));
+  }
+
+  function addItem() {
+    onChange([...list, { heading: '', subheading: '', image: '', buttonLabel: '', buttonLink: '' }]);
+    setOpenIndex(list.length);
+  }
+
+  function removeItem(i) {
+    onChange(list.filter((_, idx) => idx !== i));
+    setOpenIndex(null);
+  }
+
+  return (
+    <div>
+      {list.map((item, i) => (
+        <div key={i} className="border border-gray-200 rounded-md mb-2 overflow-hidden">
+          <div
+            onClick={() => setOpenIndex(openIndex === i ? null : i)}
+            className="flex items-center justify-between px-3 py-2 cursor-pointer bg-gray-50 hover:bg-gray-100"
+          >
+            <span className="text-xs font-medium text-gray-700 truncate">
+              {item.heading || `Slide ${i + 1}`}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeItem(i);
+                }}
+                title="Remove slide"
+                className="text-gray-400 hover:text-red-600"
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={14} />
+              </button>
+              <span className="text-gray-400 text-xs">{openIndex === i ? '−' : '+'}</span>
+            </div>
+          </div>
+          {openIndex === i && (
+            <div className="p-3 space-y-2">
+              <ImageUpload
+                label="Image"
+                value={item.image}
+                onChange={(url) => updateItem(i, 'image', url)}
+              />
+              <input
+                className="input"
+                placeholder="Heading"
+                value={item.heading || ''}
+                onChange={(e) => updateItem(i, 'heading', e.target.value)}
+              />
+              <input
+                className="input"
+                placeholder="Subheading"
+                value={item.subheading || ''}
+                onChange={(e) => updateItem(i, 'subheading', e.target.value)}
+              />
+              <input
+                className="input"
+                placeholder="Button text"
+                value={item.buttonLabel || ''}
+                onChange={(e) => updateItem(i, 'buttonLabel', e.target.value)}
+              />
+              <input
+                className="input"
+                placeholder="Button link"
+                value={item.buttonLink || ''}
+                onChange={(e) => updateItem(i, 'buttonLink', e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+      <button onClick={addItem} className="btn-secondary w-full text-xs mt-1">
+        + Add Slide
       </button>
     </div>
   );
@@ -403,6 +517,13 @@ export default function ThemeEditorPage() {
                   <FaqEditor
                     items={selectedSettings.items}
                     onChange={(items) => updateSetting(selected.key, 'items', items)}
+                  />
+                )}
+
+                {field.type === 'slides' && (
+                  <SlidesEditor
+                    slides={selectedSettings.slides}
+                    onChange={(slides) => updateSetting(selected.key, 'slides', slides)}
                   />
                 )}
 
